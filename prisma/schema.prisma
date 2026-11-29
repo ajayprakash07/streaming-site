@@ -7,27 +7,47 @@ datasource db {
   provider = "postgresql"
 }
 
-model User{
-  id            Int @id @default(autoincrement())
-  name          String @unique
-  password      String 
+model User {
+  id            Int            @id @default(autoincrement())
+  username      String         @unique
+  password      String
+  createdAt     DateTime       @default(now())
+
+  // 1-to-1: A user can upload at most ONE video
   video         Video?
+
+  // Social interactions
   comments      Comment[]
   likes         Like[]
+
+  // Followers & Following (Self-relation)
   following     Follow[]       @relation("UserFollowing")
   followers     Follow[]       @relation("UserFollowers")
+
+  // Notifications received
   notifications Notification[]
 }
 
-model Video{
-  id            Int @id @default(autoincrement())
-  title         String 
+model Video {
+  id            Int            @id @default(autoincrement())
+  title         String
+  description   String?
+  aiSummary     String?
   duration      Int?
-  captionUrl    String?        
-  status        String         @default("PROCESSING") 
+
+  // Quality paths & captions
+  video360p     String?
+  video480p     String?        // Default playback quality
+  video720p     String?
+  captionUrl    String?
+
+  status        String         @default("PROCESSING") // "PROCESSING" | "READY" | "FAILED"
   createdAt     DateTime       @default(now())
+
+  // 1-to-1 Relation with User
   userId        Int            @unique
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   comments      Comment[]
   likes         Like[]
 }
@@ -37,42 +57,54 @@ model Comment {
   content       String
   imageUrl      String?        // Optional photo attached (compressed WebP)
   createdAt     DateTime       @default(now())
-  // Author
+
+  // Author of the comment
   userId        Int
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // Video
+
+  // Video commented on
   videoId       Int
   video         Video          @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  // Nested Replies (Self-relation)
+  parentId      Int?
+  parent        Comment?       @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies       Comment[]      @relation("CommentReplies")
 }
 
 model Like {
-  id            Int            @id @default(autoincrement())
-  createdAt     DateTime       @default(now())
   userId        Int
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   videoId       Int
   video         Video          @relation(fields: [videoId], references: [id], onDelete: Cascade)
-  // A user can only like a video ONCE
-  @@unique([userId, videoId])
+
+  createdAt     DateTime       @default(now())
+
+  // Composite Primary Key: a user can only like a video once
+  @@id([userId, videoId])
 }
 
 model Follow {
-  id            Int            @id @default(autoincrement())
-  createdAt     DateTime       @default(now())
   followerId    Int
   follower      User           @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+
   followingId   Int
   following     User           @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
-  // A user can't follow the same person twice
-  @@unique([followerId, followingId])
+
+  createdAt     DateTime       @default(now())
+
+  // Composite Primary Key: a user can only follow another user once
+  @@id([followerId, followingId])
 }
 
 model Notification {
   id            Int            @id @default(autoincrement())
-  type          String         
+  type          String         // "NEW_FOLLOWER" | "NEW_COMMENT" | "NEW_VIDEO"
   message       String
   isRead        Boolean        @default(false)
   createdAt     DateTime       @default(now())
+
   // The recipient of the notification
   userId        Int
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
