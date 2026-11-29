@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User{
+  id            Int @id @default(autoincrement())
+  name          String @unique
+  password      String 
+  video         Video?
+  comments      Comment[]
+  likes         Like[]
+  following     Follow[]       @relation("UserFollowing")
+  followers     Follow[]       @relation("UserFollowers")
+  notifications Notification[]
+}
+
+model Video{
+  id            Int @id @default(autoincrement())
+  title         String 
+  duration      Int?
+  captionUrl    String?        
+  status        String         @default("PROCESSING") 
+  createdAt     DateTime       @default(now())
+  userId        Int            @unique
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comments      Comment[]
+  likes         Like[]
+}
+
+model Comment {
+  id            Int            @id @default(autoincrement())
+  content       String
+  imageUrl      String?        // Optional photo attached (compressed WebP)
+  createdAt     DateTime       @default(now())
+  // Author
+  userId        Int
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Video
+  videoId       Int
+  video         Video          @relation(fields: [videoId], references: [id], onDelete: Cascade)
+}
+
+model Like {
+  id            Int            @id @default(autoincrement())
+  createdAt     DateTime       @default(now())
+  userId        Int
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videoId       Int
+  video         Video          @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  // A user can only like a video ONCE
+  @@unique([userId, videoId])
+}
+
+model Follow {
+  id            Int            @id @default(autoincrement())
+  createdAt     DateTime       @default(now())
+  followerId    Int
+  follower      User           @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  followingId   Int
+  following     User           @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+  // A user can't follow the same person twice
+  @@unique([followerId, followingId])
+}
+
+model Notification {
+  id            Int            @id @default(autoincrement())
+  type          String         
+  message       String
+  isRead        Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  // The recipient of the notification
+  userId        Int
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
