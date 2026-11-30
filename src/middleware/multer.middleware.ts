@@ -12,16 +12,13 @@ const storage = multer.diskStorage({
     },
 
     filename: (req, file, cb) => {
-        const extension = path.extname(file.originalname);
+        const extension = Date.now()+crypto.randomUUID()+path.extname(file.originalname);
 
-        cb(null, `${Date.now()}-${crypto.randomUUID()}${extension}`);
+        cb(null,extension);
     }
 });
 
-export const uploadVideoMulter = multer({
-    storage,
-
-    limits: {
+export const uploadVideoMulter = multer({ storage, limits: {
         fileSize: 100 * 1024 * 1024,
         files: 1
     },
