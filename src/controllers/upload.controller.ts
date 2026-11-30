@@ -9,7 +9,7 @@ const uploadVideo = asyncHandler(async(req,res) => {
 
     const fileName = req.file?.filename;
     const title = req.body.title
-    if(!id || id<0 || !fileName){
+    if(!id || id<0 || id>5 || !fileName){
         throw new ApiError(400,"Invalid User ID or Extension");
     }
 

@@ -12,9 +12,9 @@ const storage = multer.diskStorage({
     },
 
     filename: (req, file, cb) => {
-        const extension = Date.now()+crypto.randomUUID()+path.extname(file.originalname);
+        const filename = Date.now()+crypto.randomUUID()+path.extname(file.originalname);
 
-        cb(null,extension);
+        cb(null,filename);
     }
 });
 
