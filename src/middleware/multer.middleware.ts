@@ -35,4 +35,5 @@ export const uploadVideoMulter = multer({ storage, limits: {
             cb(new Error("Unsupported video format"));
         }
     }
+    
 });
