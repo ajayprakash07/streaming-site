@@ -4,6 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const execFileAsync = promisify(execFile);
+const BASE_PROCESSED_DIR = String.raw`D:\Streaming Site\Backend folder\videos\processed`;
+export type Resolution = 240 | 360 | 480 | 720 | 1080;
 
 export interface VideoDetails {
   duration: number;
@@ -14,8 +16,6 @@ export interface VideoDetails {
   fileSizeBytes: number;
   fileSizeMB: number;
 }
-
-export type Resolution = 240 | 360 | 480 | 720 | 1080;
 
 const BITRATE_MAP: Record<Resolution, { video: string; bandwidth: number }> = {
   240: { video: '400k', bandwidth: 400000 },
@@ -74,11 +74,7 @@ export async function getVideoDetails(videoPath: string): Promise<VideoDetails> 
   return { duration, width, height, quality, bitrateKbps, fileSizeBytes, fileSizeMB };
 }
 
-export async function convertVideoToHLS(
-  videoPath: string,
-  outputPath: string,
-  resolution: Resolution
-): Promise<string> {
+export async function convertVideoToHLS(videoPath: string, outputPath: string,resolution: Resolution): Promise<string> {
   await fs.mkdir(outputPath, { recursive: true });
 
   const { video: bitrate } = BITRATE_MAP[resolution];
@@ -130,13 +126,10 @@ export async function createMasterPlaylist(
   return masterPath;
 }
 
-const BASE_PROCESSED_DIR = String.raw`D:\Streaming Site\Backend folder\videos\processed`;
-
 export async function processUploadedVideo(videoPath: string, videoId: string) {
   const details = await getVideoDetails(videoPath);
   const sourceShortSide = Math.min(details.width, details.height);
 
-  // Target folder: D:\Streaming Site\Backend folder\videos\processed\<videoId>
   const videoOutputDir = path.join(BASE_PROCESSED_DIR, videoId);
 
   const allTiers: Resolution[] = [360, 480, 720];
@@ -164,7 +157,6 @@ export async function processUploadedVideo(videoPath: string, videoId: string) {
   };
 }
 
-const url = String.raw`videos/original/17960419822842d6686a0-9861-4363-85d3-d4406716caf7.mp4`;
-
-const result = await processUploadedVideo(url,"draft-1");
-console.log(result);
+// const url = String.raw`videos/original/17960419822842d6686a0-9861-4363-85d3-d4406716caf7.mp4`;
+// const result = await processUploadedVideo(url,"draft-1");
+// console.log(result);
