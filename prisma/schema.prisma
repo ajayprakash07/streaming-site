@@ -29,9 +29,7 @@ model Video {
 
   // Quality paths & captions
   url           String
-  video360p     String?
-  video480p     String?        
-  video720p     String?
+  resolution    String[]
   captionUrl    String?
 
   status        String         @default("PROCESSING") // "PROCESSING" | "READY" | "FAILED"
