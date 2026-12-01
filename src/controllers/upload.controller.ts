@@ -6,7 +6,7 @@ import { Queue } from "bullmq";
 import path from "node:path";
 import type {Video}  from "../../app/generated/prisma/client.js";
 
-interface VideoJob{
+export interface VideoJob{
     videoPath: string;
     videoId: string
 }
