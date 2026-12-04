@@ -1,10 +1,7 @@
 import { Worker, Job, asyncSend } from "bullmq";
 import type { VideoJob } from "./upload.controller.js";
-import { asyncHandler } from "../utils/asyncHandler.js";
 import { processUploadedVideo } from "./video.controllers.js";
 import { prisma } from "../db.js";
-import { ApiError } from "../utils/ApiError.js";
-
 
 const worker = new Worker<VideoJob>("conversion-queue", workerFunction,
     {connection: {

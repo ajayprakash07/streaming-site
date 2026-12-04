@@ -1,4 +1,4 @@
-import { prisma }from "./db.js"
+import { prisma } from "../db.js"
 
 async function main() {
   const password = "1234abcd";
