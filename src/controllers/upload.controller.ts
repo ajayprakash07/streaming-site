@@ -4,7 +4,6 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { prisma } from "../db.js"
 import { Queue } from "bullmq";
 import path from "node:path";
-import type {Video}  from "../../app/generated/prisma/client.js";
 
 export interface VideoJob{
     videoPath: string;

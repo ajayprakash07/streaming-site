@@ -24,6 +24,7 @@ async function workerFunction(job: Job<VideoJob>){
         data: {
             resolution: resolutionStrings,
             duration: res.details.duration,
+            status:"READY"
         },
         });
     
