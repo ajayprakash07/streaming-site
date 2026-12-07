@@ -29,7 +29,6 @@ async function workerFunction(job: Job<VideoJob>){
         });
     
     console.log("db Updated");
-    console.log("==================");
 }
 
 worker.on("failed", (job, err) => {
