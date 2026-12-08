@@ -16,19 +16,21 @@ async function workerFunction(job: Job<VideoJob>){
     console.log("Conversion completed for video " ,res.videoId);
     console.log("converted to resolutions -> " ,res.generatedResolutions);
     const resolutionStrings: string[] = res.generatedResolutions.map(String);
+    const dir : string = `/pvt_bcknd/videos/${job.data.videoId}/master.m3u8`;
 
     const db = await prisma.video.update({
         where: {
             id: Number(job.data.videoId),
         },
         data: {
+            url: dir,
             resolution: resolutionStrings,
             duration: res.details.duration,
             status:"READY"
         },
         });
     
-    console.log("db Updated");
+    console.log("Database Updated");
 }
 
 worker.on("failed", (job, err) => {

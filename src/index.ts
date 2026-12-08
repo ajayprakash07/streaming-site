@@ -50,5 +50,5 @@ app.get("/health", (req: Request, res: Response) => {
 });
 
 app.use("/api",uploadFile)
-
+app.use("/pvt_bcknd/videos", express.static("videos/processed"));
 export { app };

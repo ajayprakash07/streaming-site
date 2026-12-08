@@ -23,8 +23,8 @@ const fetchVideoDetails = asyncHandler(async(req,res) =>{
     }
 
     console.log("video fetched Succesfully");
-
-    return res.status(200).json(new ApiResponse(200,"Fetched Succesfully"));
+    
+    return res.status(200).json(new ApiResponse(200,"Fetched Succesfully"),);
 });
 
 export{
