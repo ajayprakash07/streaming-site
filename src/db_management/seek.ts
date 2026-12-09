@@ -23,7 +23,8 @@ async function VideoData(){
             resolution: true,
             title: true,
             url: true,
-            status: true
+            status: true,
+            likes: true
         },
     })
 

@@ -1,6 +1,6 @@
 import express, { type Request, type Response } from "express";
 import cors from "cors";
-import uploadFile from "./routes/upload.route.js"
+import uploadRouteFile from "./routes/upload.route.js"
 
 const app = express();
 
@@ -49,6 +49,6 @@ app.get("/health", (req: Request, res: Response) => {
   res.status(200).type("html").send(html);
 });
 
-app.use("/api",uploadFile)
+app.use("/api",uploadRouteFile)
 app.use("/pvt_bcknd/videos", express.static("videos/processed"));
 export { app };
