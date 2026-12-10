@@ -7,26 +7,6 @@ const LikeVideo = asyncHandler(async(req,res) => {
     const userId:number = Number(req.params.userId);
     const videoId:number = Number(req.params.videoId);
 
-    if(!userId || !videoId || userId<0 || videoId<0){
-        throw new ApiError(500, "Invalid User or Video id");
-    }
-
-    const resUser = await prisma.user.findUnique({
-        where :{id:userId}
-    });
-
-    if(!resUser){
-        throw new ApiError(404,"User does not exist");
-    }
-
-    const resVideo = await prisma.video.findUnique({
-        where:{id:videoId}
-    })
-
-    if(!resVideo){
-        throw new ApiError(404,"Video Does not exist");
-    }
-
     const resp = await prisma.like.findUnique({
         where: {
             userId_videoId: {
@@ -60,26 +40,6 @@ const LikeVideo = asyncHandler(async(req,res) => {
 const DisLikeVideo = asyncHandler(async(req,res) => {
     const userId:number = Number(req.params.userId);
     const videoId:number = Number(req.params.videoId);
-
-    if(!userId || !videoId || userId<0 || videoId<0){
-        throw new ApiError(500, "Invalid User or Video id");
-    }
-
-    const resUser = await prisma.user.findUnique({
-        where :{id:userId}
-    });
-
-    if(!resUser){
-        throw new ApiError(404,"User does not exist");
-    }
-
-    const resVideo = await prisma.video.findUnique({
-        where:{id:videoId}
-    })
-
-    if(!resVideo){
-        throw new ApiError(404,"Video Does not exist");
-    }
 
     const resp = await prisma.like.findUnique({
         where: {
