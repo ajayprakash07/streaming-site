@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const execFileAsync = promisify(execFile);
-const BASE_PROCESSED_DIR = String.raw`D:\Streaming Site\Backend folder\videos\processed`;
+const BASE_PROCESSED_DIR = path.resolve("videos/processed");
 export type Resolution = 240 | 360 | 480 | 720 | 1080;
 
 const BOLD_FONT_PATH =
@@ -277,6 +277,8 @@ export async function processUploadedVideo(videoPath: string, videoId: string) {
   const targetResolutions = allTiers.filter((res) => res <= sourceShortSide);
   if (targetResolutions.length === 0) targetResolutions.push(360);
 
+  await generateThumbnail(videoPath, videoOutputDir, details.duration);
+
   for (const res of targetResolutions) {
     // Creates ...\processed\<videoId>\360p (and parent folders automatically)
     const tierFolder = path.join(videoOutputDir, `${res}p`);
@@ -296,6 +298,31 @@ export async function processUploadedVideo(videoPath: string, videoId: string) {
     details,
     generatedResolutions: targetResolutions,
   };
+}
+
+export async function generateThumbnail(
+  videoPath: string,
+  outputDir: string,
+  durationSec: number = 0
+): Promise<string | null> {
+  await fs.mkdir(outputDir, { recursive: true });
+  const thumbPath = path.join(outputDir, "thumb.jpg");
+  const seekAt = durationSec >= 2 ? "00:00:02" : "00:00:00";
+  try {
+    await execFileAsync("ffmpeg", [
+      "-y",
+      "-loglevel", "error",
+      "-ss", seekAt,
+      "-i", videoPath,
+      "-vframes", "1",
+      "-q:v", "3",
+      thumbPath,
+    ]);
+    return thumbPath;
+  } catch (err) {
+    console.warn("Thumbnail generation failed (non-fatal):", err);
+    return null;
+  }
 }
 
 // const url = String.raw`videos/original/17960419822842d6686a0-9861-4363-85d3-d4406716caf7.mp4`;

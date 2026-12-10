@@ -1,13 +1,14 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { Queue } from "bullmq";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
-import { prisma } from "../db.js"
-import { Queue } from "bullmq";
-import path from "node:path";
+import { prisma } from "../db.js";
 
-export interface VideoJob{
-    videoPath: string;
-    videoId: string
+export interface VideoJob {
+  videoPath: string;
+  videoId: string;
 }
 
 const conversionQueue = new Queue<VideoJob>("conversion-queue", {
@@ -17,50 +18,64 @@ const conversionQueue = new Queue<VideoJob>("conversion-queue", {
   },
 });
 
-const uploadVideo = asyncHandler(async(req,res) => {
-    const id = Number(req.params.id)
+const uploadVideo = asyncHandler(async (req, res) => {
+  const id = Number(req.params.id);
+  const fileName = req.file?.filename;
+  const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
+  const description =
+    typeof req.body.description === "string" && req.body.description.trim()
+      ? req.body.description.trim()
+      : null;
 
-    const fileName = req.file?.filename;
-    const title = req.body.title
-    if(!id || id<0 || id>5 || !fileName){
-        throw new ApiError(400,"Invalid User ID or Extension");
-    }
+  if (!id || id < 1 || id > 5 || !fileName) {
+    throw new ApiError(400, "Invalid User ID or Video file");
+  }
 
-    console.log("upload request for upload -> " , id)
-    
-    const video = await prisma.video.create({
-        data: {
-            title: title,
-            url: fileName,
-            userId: id,
-            status: "PROCESSING"
-        }
-    });
+  if (!title) {
+    await fs.unlink(req.file!.path).catch(() => {});
+    throw new ApiError(400, "Video title is required");
+  }
 
-    if(!video){
-        throw new ApiError(400,"Something went wrong while uploading the Video");
-    }
+  // Enforce 1 video per user cleanly before inserting
+  const existingVideo = await prisma.video.findUnique({
+    where: { userId: id },
+  });
+  if (existingVideo) {
+    await fs.unlink(req.file!.path).catch(() => {});
+    throw new ApiError(409, "You already have a video uploaded (limit: 1 video per user)");
+  }
 
-    console.log("Video details updated in Database");
+  console.log("upload request for upload -> ", id);
 
-    const baseDir: string = String.raw`D:\Streaming Site\Backend folder\videos\original`;
+  const video = await prisma.video.create({
+    data: {
+      title,
+      description,
+      url: fileName,
+      userId: id,
+      status: "PROCESSING",
+    },
+  });
 
-    const fullVideoPath: string = path.join(baseDir, fileName);
+  if (!video) {
+    throw new ApiError(500, "Something went wrong while uploading the Video");
+  }
 
-    const job = await conversionQueue.add("Video conversion for worker",{
-        videoPath: fullVideoPath,
-        videoId: String(video.id)
-    });
+  console.log("Video details updated in Database");
 
-    console.log("Job added to Conversion Queue ", job.id);
+  const baseDir = path.resolve("videos/original");
+  const fullVideoPath = path.join(baseDir, fileName);
 
-    return res.status(201).json(
-        new ApiResponse(201,req.file, "Video uploaded successfully")
-    );
+  const job = await conversionQueue.add("Video conversion for worker", {
+    videoPath: fullVideoPath,
+    videoId: String(video.id),
+  });
+
+  console.log("Job added to Conversion Queue ", job.id);
+
+  return res
+    .status(201)
+    .json(new ApiResponse(201, { video, file: req.file }, "Video uploaded successfully"));
 });
 
-
-
-export{
-    uploadVideo
-}
+export { uploadVideo };

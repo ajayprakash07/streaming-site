@@ -1,11 +1,39 @@
-import express, { type Request, type Response } from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
-import uploadRouteFile from "./routes/upload.route.js"
+import uploadRouteFile from "./routes/upload.route.js";
 import componentRoutes from "./routes/component.routes.js";
+import authRouter from "./routes/auth.routes.js";
+import { authMiddleware } from "./middleware/auth.middleware.js";
+import { ApiError } from "./utils/ApiError.js";
 
 const app = express();
 
-app.use(cors());
+app.set("trust proxy", 1);
+
+const allowedOrigins = (
+  process.env.CORS_ORIGIN || "http://localhost:5173,http://127.0.0.1:5173"
+)
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (
+        allowedOrigins.includes("*") ||
+        allowedOrigins.includes(origin) ||
+        origin.endsWith(".vercel.app")
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
+    credentials: true,
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
 app.use(express.json());
 
 app.get("/health", (req: Request, res: Response) => {
@@ -95,9 +123,39 @@ app.get("/health", (req: Request, res: Response) => {
   res.status(200).type("html").send(html);
 });
 
-app.use("/api",uploadRouteFile);
-app.use("/api/component",componentRoutes);
+app.use("/auth", authRouter);
+app.use("/api", uploadRouteFile);
+app.use("/api/component", componentRoutes);
 
-app.use("/pvt_bcknd/videos", express.static("videos/processed"));
+app.use("/pvt_bcknd/videos", authMiddleware, express.static("videos/processed"));
+
+// Global JSON error handler for ApiError / Multer / unexpected errors
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof ApiError) {
+    return res.status(err.statusCode).json({
+      success: false,
+      statusCode: err.statusCode,
+      message: err.message,
+      errors: err.errors,
+      data: null,
+    });
+  }
+
+  const message = err instanceof Error ? err.message : "Internal server error";
+  const statusCode =
+    typeof err === "object" &&
+    err !== null &&
+    "statusCode" in err &&
+    typeof (err as { statusCode: unknown }).statusCode === "number"
+      ? (err as { statusCode: number }).statusCode
+      : 500;
+
+  return res.status(statusCode).json({
+    success: false,
+    statusCode,
+    message,
+    data: null,
+  });
+});
 
 export { app };
